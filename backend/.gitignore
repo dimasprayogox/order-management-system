@@ -1,0 +1,26 @@
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Go build
+/bin/
+/tmp/
+*.exe
+*.out
+*.test
+
+# Dependencies
+/vendor/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
