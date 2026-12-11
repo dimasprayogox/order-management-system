@@ -1,0 +1,70 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"order-management/internal/config"
+)
+
+func TestHealthEndpointsReturnHealthyWhenDBReachable(t *testing.T) {
+	cfg := config.Config{
+		AppPort:        "8080",
+		FrontendOrigin: "http://localhost:5173",
+	}
+	app := newApp(cfg, func(context.Context) error { return nil })
+
+	for _, path := range []string{"/", "/api/health", "/api/v1/health"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		resp, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("GET %s failed: %v", path, err)
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want %d", path, resp.StatusCode, http.StatusOK)
+		}
+
+		var body map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+			t.Fatalf("decode response for %s: %v", path, err)
+		}
+		if body["status"] != "healthy" || body["database"] != "healthy" || body["success"] != true {
+			t.Fatalf("unexpected health body for %s: %+v", path, body)
+		}
+	}
+}
+
+func TestHealthEndpointReturns503WhenDBUnreachable(t *testing.T) {
+	cfg := config.Config{
+		AppPort:        "8080",
+		FrontendOrigin: "http://localhost:5173",
+	}
+	app := newApp(cfg, func(context.Context) error {
+		return errors.New("connection refused")
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("GET /api/health failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusServiceUnavailable)
+	}
+
+	var body map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if body["status"] != "unhealthy" || body["database"] != "unhealthy" || body["success"] != false {
+		t.Fatalf("unexpected unhealthy body: %+v", body)
+	}
+}
