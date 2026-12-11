@@ -15,7 +15,7 @@ func TestSuccessAndPaginatedResponses(t *testing.T) {
 		return OK(c, fiber.Map{"id": 1}, "Success")
 	})
 	app.Get("/list", func(c fiber.Ctx) error {
-		return Paginated(c, []string{"a", "b"}, Meta{Page: 1, Limit: 10, Total: 2})
+		return Paginated(c, []string{"a", "b"}, NewMeta(1, 10, 21))
 	})
 
 	reqOK := httptest.NewRequest(http.MethodGet, "/ok", nil)
@@ -48,7 +48,7 @@ func TestSuccessAndPaginatedResponses(t *testing.T) {
 	if err := json.NewDecoder(respList.Body).Decode(&listBody); err != nil {
 		t.Fatalf("decode /list: %v", err)
 	}
-	if listBody.Meta.Total != 2 || listBody.Meta.Page != 1 || listBody.Meta.Limit != 10 {
+	if listBody.Meta.Total != 21 || listBody.Meta.Page != 1 || listBody.Meta.Limit != 10 || listBody.Meta.TotalPages != 3 {
 		t.Fatalf("unexpected meta: %+v", listBody.Meta)
 	}
 }
