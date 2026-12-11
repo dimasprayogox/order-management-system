@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -81,5 +83,41 @@ func TestLoadFromEnv(t *testing.T) {
 	wantDSN := "postgres://tester:secret@127.0.0.1:5433/test_db?sslmode=disable"
 	if got := cfg.DSN(); got != wantDSN {
 		t.Errorf("DSN() = %q, want %q", got, wantDSN)
+	}
+}
+
+func TestLoadFromDotEnvFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	envPath := filepath.Join(tmpDir, ".env")
+	content := "APP_PORT=8081\nDB_HOST=localhost\nDB_PORT=5432\nDB_USER=postgres\nDB_NAME=order_management\nRATE_LIMIT_MAX=30\nRATE_LIMIT_WINDOW=2m\n"
+	if err := os.WriteFile(envPath, []byte(content), 0o600); err != nil {
+		t.Fatalf("write temp .env: %v", err)
+	}
+
+	origDir, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("Getwd: %v", err)
+	}
+	if err := os.Chdir(tmpDir); err != nil {
+		t.Fatalf("Chdir: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chdir(origDir)
+	})
+
+	for _, key := range []string{"APP_PORT", "DB_HOST", "DB_PORT", "DB_USER", "DB_NAME", "RATE_LIMIT_MAX", "RATE_LIMIT_WINDOW"} {
+		t.Setenv(key, "")
+		_ = os.Unsetenv(key)
+	}
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() from .env error: %v", err)
+	}
+	if cfg.RateLimitMax != 30 {
+		t.Errorf("RateLimitMax = %d, want 30", cfg.RateLimitMax)
+	}
+	if cfg.RateLimitWindow != 2*time.Minute {
+		t.Errorf("RateLimitWindow = %v, want 2m", cfg.RateLimitWindow)
 	}
 }

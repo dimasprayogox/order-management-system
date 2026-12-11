@@ -36,8 +36,8 @@ type Config struct {
 
 // Load reads configuration from an optional .env file and process environment variables.
 func Load() (Config, error) {
-	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return Config{}, fmt.Errorf("load .env file: %w", err)
+	if err := loadEnvFile(); err != nil {
+		return Config{}, err
 	}
 
 	maxOpen, err := getEnvInt("DB_MAX_OPEN_CONNS", 25)
@@ -146,6 +146,19 @@ func (c Config) DSN() string {
 	}
 
 	return u.String()
+}
+
+func loadEnvFile() error {
+	for _, path := range []string{".env", "backend/.env"} {
+		err := godotenv.Load(path)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("load %s file: %w", path, err)
+		}
+	}
+	return nil
 }
 
 func getEnv(key, fallback string) string {
