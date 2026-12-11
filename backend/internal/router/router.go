@@ -8,12 +8,14 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"order-management/internal/handler"
 	"order-management/pkg/response"
 )
 
 // Dependencies holds the handlers and infrastructure callbacks wired into the router.
 type Dependencies struct {
-	PingDB func(context.Context) error
+	PingDB      func(context.Context) error
+	UserHandler *handler.UserHandler
 }
 
 // Setup registers health endpoints, API route groups, and the 404 fallback handler.
@@ -25,6 +27,9 @@ func Setup(app *fiber.App, deps Dependencies) {
 
 	v1 := app.Group("/api/v1")
 	v1.Get("/health", healthHandler)
+	if deps.UserHandler != nil {
+		v1.Get("/users", deps.UserHandler.List)
+	}
 
 	app.Use(func(c fiber.Ctx) error {
 		return response.NotFound(c, "ROUTE_NOT_FOUND", "Endpoint not found")

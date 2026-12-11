@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"order-management/internal/config"
+	"order-management/internal/router"
 )
 
 func TestHealthEndpointsReturnHealthyWhenDBReachable(t *testing.T) {
@@ -19,7 +20,9 @@ func TestHealthEndpointsReturnHealthyWhenDBReachable(t *testing.T) {
 		RateLimitMax:    100,
 		RateLimitWindow: time.Minute,
 	}
-	app := newApp(cfg, func(context.Context) error { return nil })
+	app := newApp(cfg, router.Dependencies{
+		PingDB: func(context.Context) error { return nil },
+	})
 
 	for _, path := range []string{"/", "/api/health", "/api/v1/health"} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -50,8 +53,10 @@ func TestHealthEndpointReturns503WhenDBUnreachable(t *testing.T) {
 		RateLimitMax:    100,
 		RateLimitWindow: time.Minute,
 	}
-	app := newApp(cfg, func(context.Context) error {
-		return errors.New("connection refused")
+	app := newApp(cfg, router.Dependencies{
+		PingDB: func(context.Context) error {
+			return errors.New("connection refused")
+		},
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/health", nil)

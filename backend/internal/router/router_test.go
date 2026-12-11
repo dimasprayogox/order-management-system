@@ -10,8 +10,56 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"order-management/internal/handler"
+	"order-management/internal/model"
+	"order-management/internal/service"
 	"order-management/pkg/response"
 )
+
+type stubUserRepo struct {
+	users []model.User
+}
+
+func (s *stubUserRepo) List(context.Context) ([]model.User, error) {
+	return s.users, nil
+}
+
+func TestSetupRegistersUsersRoute(t *testing.T) {
+	userSvc := service.NewUserService(&stubUserRepo{
+		users: []model.User{
+			{ID: 1, Name: "Dimas", Email: "dimas@example.com"},
+		},
+	})
+
+	app := fiber.New(fiber.Config{
+		ErrorHandler: ErrorHandler,
+	})
+	Setup(app, Dependencies{
+		PingDB:      func(context.Context) error { return nil },
+		UserHandler: handler.NewUserHandler(userSvc),
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/users", nil)
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("GET /api/v1/users failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusOK)
+	}
+
+	var body struct {
+		Data []service.UserItem `json:"data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode users body: %v", err)
+	}
+	if len(body.Data) != 1 || body.Data[0].Email != "dimas@example.com" {
+		t.Fatalf("unexpected users payload: %+v", body.Data)
+	}
+}
 
 func TestSetupRegistersHealthAndNotFoundJSON(t *testing.T) {
 	app := fiber.New(fiber.Config{

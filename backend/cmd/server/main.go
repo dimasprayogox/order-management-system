@@ -12,8 +12,10 @@ import (
 
 	"order-management/internal/config"
 	"order-management/internal/database"
+	"order-management/internal/handler"
 	"order-management/internal/middleware"
 	"order-management/internal/router"
+	"order-management/internal/service"
 	"order-management/migrations"
 )
 
@@ -50,8 +52,15 @@ func main() {
 		log.Println("[INFO] database migrations are up to date")
 	}
 
-	app := newApp(cfg, func(pingCtx context.Context) error {
-		return database.Ping(pingCtx, db)
+	userRepo := service.NewGORMUserRepository(db)
+	userService := service.NewUserService(userRepo)
+	userHandler := handler.NewUserHandler(userService)
+
+	app := newApp(cfg, router.Dependencies{
+		PingDB: func(pingCtx context.Context) error {
+			return database.Ping(pingCtx, db)
+		},
+		UserHandler: userHandler,
 	})
 
 	registerLifecycleHooks(app, cfg)
@@ -65,7 +74,7 @@ func main() {
 	}
 }
 
-func newApp(cfg config.Config, pingFn func(context.Context) error) *fiber.App {
+func newApp(cfg config.Config, deps router.Dependencies) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName:      "Order Management API",
 		ErrorHandler: router.ErrorHandler,
@@ -75,9 +84,7 @@ func newApp(cfg config.Config, pingFn func(context.Context) error) *fiber.App {
 	})
 
 	middleware.Register(app, cfg)
-	router.Setup(app, router.Dependencies{
-		PingDB: pingFn,
-	})
+	router.Setup(app, deps)
 
 	return app
 }
