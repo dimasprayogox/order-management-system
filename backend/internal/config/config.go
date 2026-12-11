@@ -29,6 +29,9 @@ type Config struct {
 	DBMaxOpenConns    int
 	DBMaxIdleConns    int
 	DBConnMaxLifetime time.Duration
+
+	RateLimitMax    int
+	RateLimitWindow time.Duration
 }
 
 // Load reads configuration from an optional .env file and process environment variables.
@@ -49,6 +52,14 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	rateLimitMax, err := getEnvInt("RATE_LIMIT_MAX", 100)
+	if err != nil {
+		return Config{}, err
+	}
+	rateLimitWindow, err := getEnvDuration("RATE_LIMIT_WINDOW", time.Minute)
+	if err != nil {
+		return Config{}, err
+	}
 
 	cfg := Config{
 		AppEnv:            getEnv("APP_ENV", "development"),
@@ -64,6 +75,8 @@ func Load() (Config, error) {
 		DBMaxOpenConns:    maxOpen,
 		DBMaxIdleConns:    maxIdle,
 		DBConnMaxLifetime: connLifetime,
+		RateLimitMax:      rateLimitMax,
+		RateLimitWindow:   rateLimitWindow,
 	}
 
 	if err := cfg.Validate(); err != nil {
@@ -102,6 +115,12 @@ func (c Config) Validate() error {
 	}
 	if c.DBConnMaxLifetime < 0 {
 		return errors.New("DB_CONN_MAX_LIFETIME cannot be negative")
+	}
+	if c.RateLimitMax < 1 {
+		return errors.New("RATE_LIMIT_MAX must be at least 1")
+	}
+	if c.RateLimitWindow <= 0 {
+		return errors.New("RATE_LIMIT_WINDOW must be positive")
 	}
 
 	return nil

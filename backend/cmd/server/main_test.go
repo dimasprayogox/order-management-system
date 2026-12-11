@@ -7,14 +7,17 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"order-management/internal/config"
 )
 
 func TestHealthEndpointsReturnHealthyWhenDBReachable(t *testing.T) {
 	cfg := config.Config{
-		AppPort:        "8080",
-		FrontendOrigin: "http://localhost:5173",
+		AppPort:         "8080",
+		FrontendOrigin:  "http://localhost:5173",
+		RateLimitMax:    100,
+		RateLimitWindow: time.Minute,
 	}
 	app := newApp(cfg, func(context.Context) error { return nil })
 
@@ -42,8 +45,10 @@ func TestHealthEndpointsReturnHealthyWhenDBReachable(t *testing.T) {
 
 func TestHealthEndpointReturns503WhenDBUnreachable(t *testing.T) {
 	cfg := config.Config{
-		AppPort:        "8080",
-		FrontendOrigin: "http://localhost:5173",
+		AppPort:         "8080",
+		FrontendOrigin:  "http://localhost:5173",
+		RateLimitMax:    100,
+		RateLimitWindow: time.Minute,
 	}
 	app := newApp(cfg, func(context.Context) error {
 		return errors.New("connection refused")

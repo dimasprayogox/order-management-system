@@ -13,6 +13,7 @@ import (
 	"order-management/internal/config"
 	"order-management/internal/database"
 	"order-management/internal/middleware"
+	"order-management/internal/router"
 	"order-management/migrations"
 )
 
@@ -67,47 +68,18 @@ func main() {
 func newApp(cfg config.Config, pingFn func(context.Context) error) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName:      "Order Management API",
+		ErrorHandler: router.ErrorHandler,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 		IdleTimeout:  30 * time.Second,
 	})
 
 	middleware.Register(app, cfg)
-
-	healthHandler := makeHealthHandler(pingFn)
-	app.Get("/", healthHandler)
-	app.Get("/api/health", healthHandler)
-	app.Get("/api/v1/health", healthHandler)
+	router.Setup(app, router.Dependencies{
+		PingDB: pingFn,
+	})
 
 	return app
-}
-
-func makeHealthHandler(pingFn func(context.Context) error) fiber.Handler {
-	return func(c fiber.Ctx) error {
-		pingCtx, cancel := context.WithTimeout(c.Context(), 2*time.Second)
-		defer cancel()
-
-		now := time.Now().UTC().Format(time.RFC3339)
-
-		if err := pingFn(pingCtx); err != nil {
-			log.Printf("[ERROR] health check failed: %v", err)
-			return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-				"success":   false,
-				"status":    "unhealthy",
-				"database":  "unhealthy",
-				"message":   "Database is unavailable",
-				"timestamp": now,
-			})
-		}
-
-		return c.Status(fiber.StatusOK).JSON(fiber.Map{
-			"success":   true,
-			"status":    "healthy",
-			"database":  "healthy",
-			"message":   "Order Management API is healthy",
-			"timestamp": now,
-		})
-	}
 }
 
 func registerLifecycleHooks(app *fiber.App, cfg config.Config) {
