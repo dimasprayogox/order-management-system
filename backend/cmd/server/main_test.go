@@ -78,3 +78,35 @@ func TestHealthEndpointReturns503WhenDBUnreachable(t *testing.T) {
 		t.Fatalf("unexpected unhealthy body: %+v", body)
 	}
 }
+
+func TestAppRateLimitsRepeatedRequests(t *testing.T) {
+	cfg := config.Config{
+		AppPort:         "8080",
+		FrontendOrigin:  "http://localhost:5173",
+		RateLimitMax:    3,
+		RateLimitWindow: time.Minute,
+	}
+	app := newApp(cfg, router.Dependencies{
+		PingDB: func(context.Context) error { return nil },
+	})
+
+	for i := 1; i <= 3; i++ {
+		resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/health", nil))
+		if err != nil {
+			t.Fatalf("request %d failed: %v", i, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("request %d status = %d, want 200", i, resp.StatusCode)
+		}
+	}
+
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/health", nil))
+	if err != nil {
+		t.Fatalf("request 4 failed: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("request 4 status = %d, want 429", resp.StatusCode)
+	}
+}

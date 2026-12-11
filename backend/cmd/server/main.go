@@ -26,7 +26,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("[ERROR] load config: %v", err)
 	}
-	log.Printf("[INFO] configuration loaded (env=%s, port=%s)", cfg.AppEnv, cfg.AppPort)
+	log.Printf("[INFO] configuration loaded (env=%s, port=%s, rate_limit=%d/%s)", cfg.AppEnv, cfg.AppPort, cfg.RateLimitMax, cfg.RateLimitWindow)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -56,11 +56,21 @@ func main() {
 	userService := service.NewUserService(userRepo)
 	userHandler := handler.NewUserHandler(userService)
 
+	productRepo := service.NewGORMProductRepository(db)
+	productService := service.NewProductService(productRepo)
+	productHandler := handler.NewProductHandler(productService)
+
+	orderRepo := service.NewGORMOrderRepository(db)
+	orderService := service.NewOrderService(orderRepo)
+	orderHandler := handler.NewOrderHandler(orderService)
+
 	app := newApp(cfg, router.Dependencies{
 		PingDB: func(pingCtx context.Context) error {
 			return database.Ping(pingCtx, db)
 		},
-		UserHandler: userHandler,
+		UserHandler:    userHandler,
+		ProductHandler: productHandler,
+		OrderHandler:   orderHandler,
 	})
 
 	registerLifecycleHooks(app, cfg)

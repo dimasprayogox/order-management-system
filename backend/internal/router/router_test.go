@@ -24,19 +24,65 @@ func (s *stubUserRepo) List(context.Context) ([]model.User, error) {
 	return s.users, nil
 }
 
-func TestSetupRegistersUsersRoute(t *testing.T) {
+type stubProductRepo struct {
+	products []model.Product
+}
+
+func (s *stubProductRepo) List(context.Context, int, int, string) ([]model.Product, int64, error) {
+	return s.products, int64(len(s.products)), nil
+}
+
+func (s *stubProductRepo) GetByID(context.Context, int64) (model.Product, error) {
+	return model.Product{}, service.ErrProductNotFound
+}
+
+func (s *stubProductRepo) Create(context.Context, *model.Product) error {
+	return nil
+}
+
+func (s *stubProductRepo) Update(context.Context, int64, string, *string, int64, int) (model.Product, error) {
+	return model.Product{}, service.ErrProductNotFound
+}
+
+type stubOrderRepo struct{}
+
+func (s *stubOrderRepo) List(context.Context, int, int, string, int64) ([]model.Order, int64, error) {
+	return nil, 0, nil
+}
+
+func (s *stubOrderRepo) GetByID(context.Context, int64) (model.Order, error) {
+	return model.Order{}, service.ErrOrderNotFound
+}
+
+func (s *stubOrderRepo) CreateOrderTx(context.Context, int64, []service.CreateOrderItemInput) (model.Order, error) {
+	return model.Order{}, nil
+}
+
+func (s *stubOrderRepo) CancelOrderTx(context.Context, int64) (service.CancelOrderResult, error) {
+	return service.CancelOrderResult{}, service.ErrOrderNotFound
+}
+
+func TestSetupRegistersUsersProductsAndOrdersRoutes(t *testing.T) {
 	userSvc := service.NewUserService(&stubUserRepo{
 		users: []model.User{
 			{ID: 1, Name: "Dimas", Email: "dimas@example.com"},
 		},
 	})
+	productSvc := service.NewProductService(&stubProductRepo{
+		products: []model.Product{
+			{ID: 1, Name: "Keyboard", Price: 150000, Stock: 10},
+		},
+	})
+	orderSvc := service.NewOrderService(&stubOrderRepo{})
 
 	app := fiber.New(fiber.Config{
 		ErrorHandler: ErrorHandler,
 	})
 	Setup(app, Dependencies{
-		PingDB:      func(context.Context) error { return nil },
-		UserHandler: handler.NewUserHandler(userSvc),
+		PingDB:         func(context.Context) error { return nil },
+		UserHandler:    handler.NewUserHandler(userSvc),
+		ProductHandler: handler.NewProductHandler(productSvc),
+		OrderHandler:   handler.NewOrderHandler(orderSvc),
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/users", nil)
@@ -58,6 +104,26 @@ func TestSetupRegistersUsersRoute(t *testing.T) {
 	}
 	if len(body.Data) != 1 || body.Data[0].Email != "dimas@example.com" {
 		t.Fatalf("unexpected users payload: %+v", body.Data)
+	}
+
+	prodResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/products", nil))
+	if err != nil {
+		t.Fatalf("GET /api/v1/products failed: %v", err)
+	}
+	defer prodResp.Body.Close()
+
+	if prodResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/v1/products status = %d, want %d", prodResp.StatusCode, http.StatusOK)
+	}
+
+	orderResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/orders", nil))
+	if err != nil {
+		t.Fatalf("GET /api/v1/orders failed: %v", err)
+	}
+	defer orderResp.Body.Close()
+
+	if orderResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/v1/orders status = %d, want %d", orderResp.StatusCode, http.StatusOK)
 	}
 }
 

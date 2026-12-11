@@ -14,8 +14,10 @@ import (
 
 // Dependencies holds the handlers and infrastructure callbacks wired into the router.
 type Dependencies struct {
-	PingDB      func(context.Context) error
-	UserHandler *handler.UserHandler
+	PingDB         func(context.Context) error
+	UserHandler    *handler.UserHandler
+	ProductHandler *handler.ProductHandler
+	OrderHandler   *handler.OrderHandler
 }
 
 // Setup registers health endpoints, API route groups, and the 404 fallback handler.
@@ -28,7 +30,22 @@ func Setup(app *fiber.App, deps Dependencies) {
 	v1 := app.Group("/api/v1")
 	v1.Get("/health", healthHandler)
 	if deps.UserHandler != nil {
-		v1.Get("/users", deps.UserHandler.List)
+		users := v1.Group("/users")
+		users.Get("/", deps.UserHandler.List)
+	}
+	if deps.ProductHandler != nil {
+		products := v1.Group("/products")
+		products.Get("/", deps.ProductHandler.List)
+		products.Post("/", deps.ProductHandler.Create)
+		products.Get("/:id", deps.ProductHandler.GetByID)
+		products.Put("/:id", deps.ProductHandler.Update)
+	}
+	if deps.OrderHandler != nil {
+		orders := v1.Group("/orders")
+		orders.Get("/", deps.OrderHandler.List)
+		orders.Post("/", deps.OrderHandler.Create)
+		orders.Get("/:id", deps.OrderHandler.GetByID)
+		orders.Post("/:id/cancel", deps.OrderHandler.Cancel)
 	}
 
 	app.Use(func(c fiber.Ctx) error {
