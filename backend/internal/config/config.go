@@ -13,6 +13,14 @@ import (
 	"github.com/joho/godotenv"
 )
 
+const (
+	defaultMaxOpenConns    = 25
+	defaultMaxIdleConns    = 10
+	defaultConnMaxLifetime = 30 * time.Minute
+	minPort                = 1
+	maxPort                = 65535
+)
+
 // Config holds application and database configuration loaded from environment variables.
 type Config struct {
 	AppEnv         string
@@ -34,44 +42,44 @@ type Config struct {
 	RateLimitWindow time.Duration
 }
 
-// Load reads configuration from an optional .env file and process environment variables.
+// Load reads configuration from .env and process environment variables without hardcoding sensitive defaults.
 func Load() (Config, error) {
 	if err := loadEnvFile(); err != nil {
 		return Config{}, err
 	}
 
-	maxOpen, err := getEnvInt("DB_MAX_OPEN_CONNS", 25)
+	maxOpen, err := getOptionalEnvInt("DB_MAX_OPEN_CONNS", defaultMaxOpenConns)
 	if err != nil {
 		return Config{}, err
 	}
-	maxIdle, err := getEnvInt("DB_MAX_IDLE_CONNS", 10)
+	maxIdle, err := getOptionalEnvInt("DB_MAX_IDLE_CONNS", defaultMaxIdleConns)
 	if err != nil {
 		return Config{}, err
 	}
-	connLifetime, err := getEnvDuration("DB_CONN_MAX_LIFETIME", 30*time.Minute)
+	connLifetime, err := getOptionalEnvDuration("DB_CONN_MAX_LIFETIME", defaultConnMaxLifetime)
 	if err != nil {
 		return Config{}, err
 	}
-	rateLimitMax, err := getEnvInt("RATE_LIMIT_MAX", 100)
+	rateLimitMax, err := requireEnvInt("RATE_LIMIT_MAX")
 	if err != nil {
 		return Config{}, err
 	}
-	rateLimitWindow, err := getEnvDuration("RATE_LIMIT_WINDOW", time.Minute)
+	rateLimitWindow, err := requireEnvDuration("RATE_LIMIT_WINDOW")
 	if err != nil {
 		return Config{}, err
 	}
 
 	cfg := Config{
-		AppEnv:            getEnv("APP_ENV", "development"),
-		AppPort:           getEnv("APP_PORT", "8080"),
-		FrontendOrigin:    getEnv("FRONTEND_ORIGIN", "http://localhost:5173"),
-		DatabaseURL:       strings.TrimSpace(os.Getenv("DATABASE_URL")),
-		DBHost:            getEnv("DB_HOST", "localhost"),
-		DBPort:            getEnv("DB_PORT", "5432"),
-		DBUser:            getEnv("DB_USER", "postgres"),
+		AppEnv:            getEnv("APP_ENV"),
+		AppPort:           getEnv("APP_PORT"),
+		FrontendOrigin:    getEnv("FRONTEND_ORIGIN"),
+		DatabaseURL:       getEnv("DATABASE_URL"),
+		DBHost:            getEnv("DB_HOST"),
+		DBPort:            getEnv("DB_PORT"),
+		DBUser:            getEnv("DB_USER"),
 		DBPassword:        os.Getenv("DB_PASSWORD"),
-		DBName:            getEnv("DB_NAME", "order_management"),
-		DBSSLMode:         getEnv("DB_SSLMODE", "disable"),
+		DBName:            getEnv("DB_NAME"),
+		DBSSLMode:         getEnv("DB_SSLMODE"),
 		DBMaxOpenConns:    maxOpen,
 		DBMaxIdleConns:    maxIdle,
 		DBConnMaxLifetime: connLifetime,
@@ -88,22 +96,31 @@ func Load() (Config, error) {
 
 // Validate checks that required configuration values are present and well-formed.
 func (c Config) Validate() error {
+	if c.AppEnv == "" {
+		return errors.New("APP_ENV is required")
+	}
 	if _, err := parsePort(c.AppPort); err != nil {
 		return fmt.Errorf("invalid APP_PORT: %w", err)
 	}
+	if c.FrontendOrigin == "" {
+		return errors.New("FRONTEND_ORIGIN is required")
+	}
 
 	if c.DatabaseURL == "" {
-		if strings.TrimSpace(c.DBHost) == "" {
+		if c.DBHost == "" {
 			return errors.New("DB_HOST is required when DATABASE_URL is not set")
 		}
 		if _, err := parsePort(c.DBPort); err != nil {
 			return fmt.Errorf("invalid DB_PORT: %w", err)
 		}
-		if strings.TrimSpace(c.DBUser) == "" {
+		if c.DBUser == "" {
 			return errors.New("DB_USER is required when DATABASE_URL is not set")
 		}
-		if strings.TrimSpace(c.DBName) == "" {
+		if c.DBName == "" {
 			return errors.New("DB_NAME is required when DATABASE_URL is not set")
+		}
+		if c.DBSSLMode == "" {
+			return errors.New("DB_SSLMODE is required when DATABASE_URL is not set")
 		}
 	}
 
@@ -161,17 +178,14 @@ func loadEnvFile() error {
 	return nil
 }
 
-func getEnv(key, fallback string) string {
-	if val := strings.TrimSpace(os.Getenv(key)); val != "" {
-		return val
-	}
-	return fallback
+func getEnv(key string) string {
+	return strings.TrimSpace(os.Getenv(key))
 }
 
-func getEnvInt(key string, fallback int) (int, error) {
-	raw := strings.TrimSpace(os.Getenv(key))
+func requireEnvInt(key string) (int, error) {
+	raw := getEnv(key)
 	if raw == "" {
-		return fallback, nil
+		return 0, fmt.Errorf("%s is required", key)
 	}
 	val, err := strconv.Atoi(raw)
 	if err != nil {
@@ -180,10 +194,10 @@ func getEnvInt(key string, fallback int) (int, error) {
 	return val, nil
 }
 
-func getEnvDuration(key string, fallback time.Duration) (time.Duration, error) {
-	raw := strings.TrimSpace(os.Getenv(key))
+func requireEnvDuration(key string) (time.Duration, error) {
+	raw := getEnv(key)
 	if raw == "" {
-		return fallback, nil
+		return 0, fmt.Errorf("%s is required", key)
 	}
 	val, err := time.ParseDuration(raw)
 	if err != nil {
@@ -192,10 +206,24 @@ func getEnvDuration(key string, fallback time.Duration) (time.Duration, error) {
 	return val, nil
 }
 
+func getOptionalEnvInt(key string, fallback int) (int, error) {
+	if getEnv(key) == "" {
+		return fallback, nil
+	}
+	return requireEnvInt(key)
+}
+
+func getOptionalEnvDuration(key string, fallback time.Duration) (time.Duration, error) {
+	if getEnv(key) == "" {
+		return fallback, nil
+	}
+	return requireEnvDuration(key)
+}
+
 func parsePort(raw string) (int, error) {
 	port, err := strconv.Atoi(strings.TrimSpace(raw))
-	if err != nil || port < 1 || port > 65535 {
-		return 0, fmt.Errorf("%q is not a valid port (1-65535)", raw)
+	if err != nil || port < minPort || port > maxPort {
+		return 0, fmt.Errorf("%q is not a valid port (%d-%d)", raw, minPort, maxPort)
 	}
 	return port, nil
 }

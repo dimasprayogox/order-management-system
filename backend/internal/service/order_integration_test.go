@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joho/godotenv"
 	"gorm.io/gorm"
 
 	"order-management/internal/config"
@@ -19,24 +20,24 @@ import (
 func openIntegrationTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
+	if os.Getenv("INTEGRATION_TEST") != "1" && os.Getenv("TEST_DATABASE_URL") == "" {
+		t.Skip("set INTEGRATION_TEST=1 or TEST_DATABASE_URL to run PostgreSQL integration tests")
+	}
+
+	_ = godotenv.Load("../../.env")
+	if dsn := os.Getenv("TEST_DATABASE_URL"); dsn != "" {
+		t.Setenv("DATABASE_URL", dsn)
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("load config for integration test: %v", err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
-	db, err := database.Connect(ctx, config.Config{
-		AppEnv:            "test",
-		AppPort:           "8080",
-		DatabaseURL:       dsn,
-		DBMaxOpenConns:    20,
-		DBMaxIdleConns:    10,
-		DBConnMaxLifetime: 5 * time.Minute,
-		RateLimitMax:      100,
-		RateLimitWindow:   time.Minute,
-	})
+	db, err := database.Connect(ctx, cfg)
 	if err != nil {
 		t.Fatalf("connect test database: %v", err)
 	}
