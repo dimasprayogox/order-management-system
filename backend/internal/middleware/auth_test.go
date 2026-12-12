@@ -55,8 +55,8 @@ func (s *stubAuthOrderRepo) CancelOrderTx(context.Context, int64) (service.Cance
 func TestAuthAndRoleMiddleware(t *testing.T) {
 	userRepo := &stubAuthUserRepo{
 		users: map[int64]model.User{
-			1: {ID: 1, Name: "admin", Email: "admin@example", Role: model.UserRoleAdmin},
-			2: {ID: 2, Name: "customer", Email: "customer@example", Role: model.UserRoleCustomer},
+			1: {ID: 1, Name: "admin", Email: "admin@example.com", Role: model.UserRoleAdmin},
+			2: {ID: 2, Name: "customer", Email: "customer@example.com", Role: model.UserRoleCustomer},
 		},
 	}
 

@@ -9,22 +9,20 @@ ALTER TABLE users
 
 UPDATE users
 SET name = 'admin',
-    email = 'admin@example',
     role = 'ADMIN'
-WHERE email = 'admin@example.com'
-  AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'admin@example');
+WHERE email = 'admin@example.com';
 
 UPDATE users
 SET name = 'customer',
-    email = 'customer@example',
+    email = 'customer@example.com',
     role = 'CUSTOMER'
 WHERE email = 'admin2@example.com'
-  AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'customer@example');
+  AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'customer@example.com');
 
 INSERT INTO users (name, email, role)
 VALUES
-    ('admin', 'admin@example', 'ADMIN'),
-    ('customer', 'customer@example', 'CUSTOMER')
+    ('admin', 'admin@example.com', 'ADMIN'),
+    ('customer', 'customer@example.com', 'CUSTOMER')
 ON CONFLICT (email) DO UPDATE
 SET name = EXCLUDED.name,
     role = EXCLUDED.role;

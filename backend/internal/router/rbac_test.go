@@ -30,9 +30,9 @@ type rbacStore struct {
 func newRBACStore() *rbacStore {
 	return &rbacStore{
 		users: map[int64]model.User{
-			1: {ID: 1, Name: "admin", Email: "admin@example", Role: model.UserRoleAdmin},
-			2: {ID: 2, Name: "customer", Email: "customer@example", Role: model.UserRoleCustomer},
-			3: {ID: 3, Name: "customer2", Email: "customer2@example", Role: model.UserRoleCustomer},
+			1: {ID: 1, Name: "admin", Email: "admin@example.com", Role: model.UserRoleAdmin},
+			2: {ID: 2, Name: "customer", Email: "customer@example.com", Role: model.UserRoleCustomer},
+			3: {ID: 3, Name: "customer2", Email: "customer2@example.com", Role: model.UserRoleCustomer},
 		},
 		products: map[int64]model.Product{
 			1: {ID: 1, Name: "Keyboard", Price: 150000, Stock: 10},

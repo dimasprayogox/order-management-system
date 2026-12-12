@@ -170,7 +170,7 @@ func newTestOrderApp(repo service.OrderRepository) *fiber.App {
 		c.Locals("currentUser", model.User{
 			ID:    1,
 			Name:  "Customer",
-			Email: "customer@example",
+			Email: "customer@example.com",
 			Role:  model.UserRoleCustomer,
 		})
 		return c.Next()
