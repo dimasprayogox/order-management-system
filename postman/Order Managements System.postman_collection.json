@@ -1,0 +1,362 @@
+{
+  "info": {
+    "_postman_id": "746e176e-e6eb-4d79-8e7d-d0f578fb7715",
+    "name": "Order Managements System",
+    "description": "# Order Management System API\n\nRESTful API for a Simple Order Management System.\n\n## Features\n\n- Retrieve user information.\n    \n- Create, retrieve, and update products.\n    \n- Manage product inventory.\n    \n- Create, retrieve, and cancel orders.\n    \n- Automatically manage product stock during order operations.\n    \n- Role-based access control for Admin and Customer.\n    \n- Health check endpoints.\n    \n\n## Base URL\n\n`{{base_url}}`\n\nDefault: `http://localhost:8080`\n\n## Authentication\n\nProtected endpoints require the `X-User-ID` header.\n\nThe header value must match an existing user ID in the database.\n\n## User Roles\n\n- **Admin:** Can manage products, retrieve users, and manage all orders.\n    \n- **Customer:** Can view products, create orders, and access their own order details.\n    \n\n## Getting Started\n\n1. Start the PostgreSQL database and backend server.\n    \n2. Configure the `base_url` collection variable.\n    \n3. Set the `user_id` collection variable to an existing database user ID.\n    \n4. Execute the API requests in this collection.\n    \n\n## Response Format\n\nAll API responses use JSON format. Refer to individual request documentation for details.\n\n## Notes\n\nThis collection uses a development-only `X-User-ID` authentication mechanism and is intended for local development and API testing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60838196",
+    "_collection_link": "https://go.postman.co/collection/60838196-746e176e-e6eb-4d79-8e7d-d0f578fb7715?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Application Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            },
+            "description": "Checks the availability of the Order Management API and its database connection.\n\n**Endpoint**  \n`GET /`\n\n**Success Response**\n\n- `200 OK` — API and database are healthy.\n    \n\n**Error Response**\n\n- `503 Service Unavailable` — Database is unavailable."
+          },
+          "response": []
+        },
+        {
+          "name": "API Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Checks the health status of the Order Management API and its database connection through the API health endpoint.\n\n**Endpoint**  \n`GET /api/health`\n\n**Success Response**\n\n- `200 OK` — API and database are healthy.\n    \n\n**Error Response**\n\n- `503 Service Unavailable` — Database is unavailable."
+          },
+          "response": []
+        },
+        {
+          "name": "API V1 Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "description": "Checks the health status of the Order Management API V1 and its database connection through the API health endpoint.\n\n**Endpoint**  \n`GET /api/v1/health`\n\n**Success Response**\n\n- `200 OK` — API and database are healthy.\n    \n\n**Error Response**\n\n- `503 Service Unavailable` — Database is unavailable."
+          },
+          "response": []
+        }
+      ],
+      "description": "## Health Check API\n\n### Overview\n\nProvides endpoints to monitor the API and database health status.\n\n### Features\n\n- Check API availability.\n    \n- Verify database connectivity.\n    \n- Return service health status and timestamp.\n    \n\n### Authentication\n\nNo authentication required.\n\n### Endpoints\n\n- `GET /`\n    \n- `GET /api/health`\n    \n- `GET /api/v1/health`"
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                ""
+              ]
+            },
+            "description": "Retrieves a list of all registered users in the system.\n\n**Endpoint**  \n`GET /api/v1/users`\n\n**Success Response**\n\n- `200 OK` — Users retrieved successfully.\n    \n\n**Error Responses**\n\n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `500 Internal Server Error` — Failed to retrieve users."
+          },
+          "response": []
+        }
+      ],
+      "description": "## Users API\n\n### Overview\n\nProvides endpoints for managing and retrieving user information.\n\n### Features\n\n- Retrieve a list of registered users.\n    \n- Restrict user list access to Admin only.\n    \n\n### Access Control\n\n- Admin: Can retrieve the list of users.\n    \n- Customer: No access.\n    \n\n### Authentication\n\nRequires the `X-User-ID` header containing a valid user ID registered in the database.\n\n### Base Endpoint\n\n`/api/v1/users`"
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "CREATE Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Webcam\",\n  \"description\": \"1080p\",\n  \"price\": 350000,\n  \"stock\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                ""
+              ]
+            },
+            "description": "Creates a new product in the system.\n\n**Endpoint**  \n`POST /api/v1/products`\n\n**Request Body**\n\n```\n{\n  \"name\": \"Webcam\",\n  \"description\": \"1080p\",\n  \"price\": 350000,\n  \"stock\": 12\n}\n\n ```\n\n| Field | Type | Required | Description |\n| --- | --- | --- | --- |\n| name | string | Yes | Product name. |\n| description | string | Verify implementation | Product description. |\n| price | number | Yes | Product price. |\n| stock | integer | Yes | Initial product stock. |\n\n**Success Response**\n\n- `201 Created` — Product created successfully.\n    \n\n**Error Responses**\n\n- `400 Bad Request` — Invalid request body or product data.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `500 Internal Server Error` — Failed to create product."
+          },
+          "response": []
+        },
+        {
+          "name": "All Products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                ""
+              ]
+            },
+            "description": "Retrieves a list of all products with pagination support.\n\n**Endpoint**  \n`GET /api/v1/products`\n\n**Query Parameters**\n\n| Parameter | Type | Required | Description |\n| --- | --- | --- | --- |\n| page | integer | No | Page number. |\n| limit | integer | No | Number of products per page. |\n\n**Success Response**\n\n- `200 OK` — Products retrieved successfully.\n    \n\n**Error Responses**\n\n- `400 Bad Request` — Invalid pagination parameters.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `500 Internal Server Error` — Failed to retrieve products."
+          },
+          "response": []
+        },
+        {
+          "name": "Product By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/7",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "7"
+              ]
+            },
+            "description": "Retrieves detailed information about a specific product using its ID.\n\n**Endpoint**  \n`GET /api/v1/products/:id`\n\n**Path Parameters**\n\n| Parameter | Type | Required | Description |\n| --- | --- | --- | --- |\n| id | integer | Yes | Unique product identifier. |\n\n**Example**  \n`GET /api/v1/products/2`\n\n**Success Response**\n\n- `200 OK` — Product retrieved successfully.\n    \n\n**Error Responses**\n\n- `400 Bad Request` — Invalid product ID.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `404 Not Found` — Product does not exist.\n    \n- `500 Internal Server Error` — Failed to retrieve product."
+          },
+          "response": []
+        },
+        {
+          "name": "UPDATE Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Webcam HD\",\n  \"description\": \"Updated\",\n  \"price\": 375000,\n  \"stock\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/products/11",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "11"
+              ]
+            },
+            "description": "Updates the information of an existing product.\n\n**Endpoint**  \n`PUT /api/v1/products/:id`\n\n**Path Parameters**\n\n| Parameter | Type | Required | Description |\n| --- | --- | --- | --- |\n| id | integer | Yes | Unique product identifier. |\n\n**Request Body**\n\n```\n{\n  \"name\": \"Webcam HD\",\n  \"description\": \"Updated\",\n  \"price\": 375000,\n  \"stock\": 0\n}\n\n ```\n\n| Field | Type | Required | Description |\n| --- | --- | --- | --- |\n| name | string | Yes | Updated product name. |\n| description | string | Verify implementation | Updated product description. |\n| price | number | Yes | Updated product price. |\n| stock | integer | Yes | Updated product stock. |\n\n**Success Response**\n\n- `200 OK` — Product updated successfully.\n    \n\n**Error Responses**\n\n- `400 Bad Request` — Invalid product ID or request body.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `404 Not Found` — Product does not exist.\n    \n- `500 Internal Server Error` — Failed to update product."
+          },
+          "response": []
+        }
+      ],
+      "description": "## Products API\n\n### Overview\n\nProvides endpoints for managing product information and inventory stock.\n\n### Features\n\n- Retrieve a list of products.\n    \n- Retrieve product details by ID.\n    \n- Create new products.\n    \n- Update existing product information.\n    \n- Manage product stock information.\n    \n\n### Access Control\n\n- Admin: Can view, create, and update products.\n    \n- Customer: Can view products but cannot create or update them.\n    \n\n### Authentication\n\nRequires the `X-User-ID` header containing a valid user ID registered in the database.\n\n### Base Endpoint\n\n`/api/v1/products`"
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "CREATE Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": 1,\n      \"quantity\": 1\n    },\n    {\n      \"product_id\": 2,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                ""
+              ]
+            },
+            "description": "Create a new order for an existing user with one or more products.\n\n**Method:** POST\n\n**Endpoint:** `/api/v1/orders`\n\n**Request Body:**\n\n| Field | Type | Description |\n| --- | --- | --- |\n| `user_id` | integer | ID of the user placing the order. |\n| `items` | array | List of products included in the order. |\n| `items[].product_id` | integer | ID of the ordered product. |\n| `items[].quantity` | integer | Quantity of the product. |\n\n**Example Request:**\n\n```\n{\n  \"user_id\": 1,\n  \"items\": [\n    {\n      \"product_id\": 1,\n      \"quantity\": 2\n    },\n    {\n      \"product_id\": 2,\n      \"quantity\": 1\n    }\n  ]\n}\n\n ```\n\n**Business Rules:**\n\n- The user must exist.\n    \n- All requested products must exist.\n    \n- Requested quantities must pass validation.\n    \n- Product stock is deducted after successful order creation.\n    \n- The order total is calculated from product prices and quantities.\n    \n\n**Success Response:**\n\n- `201 Created`: Order created successfully.\n    \n\n**Error Responses:**\n\n- `400 Bad Request`: Invalid request body or validation failure.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `404 Not Found`: User or product does not exist.\n    \n- `409 Conflict`: Insufficient product stock.\n    \n- `500 Internal Server Error`: Internal server error."
+          },
+          "response": []
+        },
+        {
+          "name": "All Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                ""
+              ]
+            },
+            "description": "Retrieve a list of orders with optional pagination and filtering.\n\n**Method:** GET\n\n**Endpoint:** `/api/v1/orders`\n\n**Query Parameters:**\n\n| Parameter | Type | Description |\n| --- | --- | --- |\n| `page` | integer | Page number. |\n| `limit` | integer | Number of records per page. |\n| `status` | string | Filter orders by status. |\n| `user_id` | integer | Filter orders by user ID. |\n\n**Example Request:**\n\n`/api/v1/orders?page=1&limit=10&status=COMPLETED&user_id=1`\n\n**Success Response:**\n\n- `200 OK`: Returns a paginated list of orders with metadata.\n    \n\n**Error Responses:**\n\n- `400 Bad Request`: Invalid query parameters.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `500 Internal Server Error`: Internal server error."
+          },
+          "response": []
+        },
+        {
+          "name": "Orders By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/3",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "3"
+              ]
+            },
+            "description": "Retrieve detailed information about a specific order using its unique ID.\n\n**Method:** GET\n\n**Endpoint:** `/api/v1/orders/:id`\n\n**Path Parameters:**\n\n- `id` (integer): Unique identifier of the order.\n    \n\n**Success Response:**\n\n- `200 OK`: Order details retrieved successfully.\n    \n\n**Error Responses:**\n\n- `400 Bad Request`: Invalid order ID.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `404 Not Found`: Order does not exist.\n    \n- `500 Internal Server Error`: Internal server error."
+          },
+          "response": []
+        },
+        {
+          "name": "CANCEL Orders",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-ID",
+                "value": "{{user_id}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/orders/3/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "3",
+                "cancel"
+              ]
+            },
+            "description": "Cancel an existing order and restore the stock quantities of its products.\n\n**Method:** POST\n\n**Endpoint:** `/api/v1/orders/:id/cancel`\n\n**Path Parameters:**\n\n- `id` (integer): Unique identifier of the order to cancel.\n    \n\n**Business Rules:**\n\n- The order must exist.\n    \n- The order status is changed to `CANCELLED`.\n    \n- Product stock is restored after successful cancellation.\n    \n- Repeated cancellation requests do not restore stock more than once.\n    \n\n**Success Response:**\n\n- `200 OK`: Order cancelled successfully.\n    \n- `200 OK`: Order is already cancelled.\n    \n\n**Error Responses:**\n\n- `400 Bad Request`: Invalid order ID.\n    \n- `401 Unauthorized` — Missing or invalid X-User-ID or user does not exist.\n    \n- `403 Forbidden` — User does not have permission to perform this action.\n    \n- `404 Not Found`: Order does not exist.\n    \n- `500 Internal Server Error`: Internal server error."
+          },
+          "response": []
+        }
+      ],
+      "description": "## Orders API\n\n### Overview\n\nProvides endpoints for managing the order lifecycle, including order creation, retrieval, and cancellation.\n\n### Features\n\n- Create orders containing multiple products.\n    \n- Retrieve orders with pagination and filtering.\n    \n- Retrieve detailed order information.\n    \n- Cancel existing orders.\n    \n- Automatically deduct product stock when an order is created.\n    \n- Restore product stock when an order is cancelled.\n    \n- Prevent duplicate stock restoration when an order is cancelled multiple times.\n    \n- Enforce order ownership to restrict customer access to their own orders.\n    \n\n### Access Control\n\n- Admin: Can retrieve all orders, view any order details, and cancel any order.\n    \n- Customer: Can create orders, retrieve their own order details, and cancel their own orders.\n    \n\n### Authentication\n\nRequires the `X-User-ID` header containing a valid user ID registered in the database.\n\n### Base Endpoint\n\n`/api/v1/orders`"
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    }
+  ]
+}
