@@ -13,6 +13,7 @@ Read the project documentation before making changes:
 - `docs/API.md` — REST API contract.
 - `docs/TESTING.md` — required test scenarios.
 - `docs/IMPLEMENTATION_PLAN.md` — suggested implementation order.
+- `docs/DESIGN.md` — design ui standart.
 
 ## Technology Stack
 
