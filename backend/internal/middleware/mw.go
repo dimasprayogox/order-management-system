@@ -25,7 +25,7 @@ func Register(app *fiber.App, cfg config.Config) {
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: []string{cfg.FrontendOrigin},
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowHeaders: []string{"Origin", "Content-Type", "Accept"},
+		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "X-User-ID"},
 	}))
 
 	maxRequests := cfg.RateLimitMax

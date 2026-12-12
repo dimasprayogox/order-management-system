@@ -68,6 +68,8 @@ func main() {
 		PingDB: func(pingCtx context.Context) error {
 			return database.Ping(pingCtx, db)
 		},
+		UserRepo:       userRepo,
+		OrderRepo:      orderRepo,
 		UserHandler:    userHandler,
 		ProductHandler: productHandler,
 		OrderHandler:   orderHandler,

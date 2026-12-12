@@ -4,9 +4,12 @@ import (
 	"errors"
 	"log"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 
+	"order-management/internal/middleware"
+	"order-management/internal/model"
 	"order-management/internal/service"
 	"order-management/pkg/response"
 )
@@ -42,8 +45,15 @@ func (h *OrderHandler) List(c fiber.Ctx) error {
 		return response.BadRequest(c, "INVALID_QUERY_PARAM", err.Error(), nil)
 	}
 
+	currentUser, ok := middleware.CurrentUser(c)
+	if !ok {
+		return response.Unauthorized(c, "UNAUTHORIZED", "Authentication required")
+	}
+
 	var userID int64
-	if rawUserID := c.Query("user_id"); rawUserID != "" {
+	if strings.EqualFold(currentUser.Role, model.UserRoleCustomer) {
+		userID = currentUser.ID
+	} else if rawUserID := c.Query("user_id"); rawUserID != "" {
 		parsed, err := strconv.ParseInt(rawUserID, 10, 64)
 		if err != nil || parsed <= 0 {
 			return response.BadRequest(c, "INVALID_QUERY_PARAM", "user_id must be a positive integer", nil)
@@ -81,6 +91,11 @@ func (h *OrderHandler) GetByID(c fiber.Ctx) error {
 
 // Create handles POST /api/v1/orders.
 func (h *OrderHandler) Create(c fiber.Ctx) error {
+	currentUser, ok := middleware.CurrentUser(c)
+	if !ok {
+		return response.Unauthorized(c, "UNAUTHORIZED", "Authentication required")
+	}
+
 	var req createOrderRequest
 	if err := c.Bind().Body(&req); err != nil {
 		return response.BadRequest(c, "INVALID_REQUEST_BODY", "Invalid JSON request body", nil)
@@ -94,8 +109,9 @@ func (h *OrderHandler) Create(c fiber.Ctx) error {
 		})
 	}
 
+	// Always derive the order owner from the authenticated user, never from req.UserID.
 	order, err := h.service.CreateOrder(c.Context(), service.CreateOrderInput{
-		UserID: req.UserID,
+		UserID: currentUser.ID,
 		Items:  items,
 	})
 	if err != nil {

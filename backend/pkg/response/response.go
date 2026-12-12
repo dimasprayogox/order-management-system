@@ -93,6 +93,22 @@ func BadRequest(c fiber.Ctx, code, message string, details any) error {
 	return Error(c, fiber.StatusBadRequest, code, message, details)
 }
 
+// Unauthorized writes a 401 Unauthorized JSON error response.
+func Unauthorized(c fiber.Ctx, code, message string) error {
+	if code == "" {
+		code = "UNAUTHORIZED"
+	}
+	return Error(c, fiber.StatusUnauthorized, code, message, nil)
+}
+
+// Forbidden writes a 403 Forbidden JSON error response.
+func Forbidden(c fiber.Ctx, code, message string) error {
+	if code == "" {
+		code = "FORBIDDEN"
+	}
+	return Error(c, fiber.StatusForbidden, code, message, nil)
+}
+
 // NotFound writes a 404 Not Found JSON error response.
 func NotFound(c fiber.Ctx, code, message string) error {
 	if code == "" {
