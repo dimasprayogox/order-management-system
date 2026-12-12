@@ -24,11 +24,23 @@ func (s *stubUserRepository) List(context.Context) ([]model.User, error) {
 	return s.users, s.err
 }
 
+func (s *stubUserRepository) GetByID(_ context.Context, id int64) (model.User, error) {
+	if s.err != nil {
+		return model.User{}, s.err
+	}
+	for _, u := range s.users {
+		if u.ID == id {
+			return u, nil
+		}
+	}
+	return model.User{}, service.ErrUserNotFound
+}
+
 func TestUserHandlerListSuccess(t *testing.T) {
 	svc := service.NewUserService(&stubUserRepository{
 		users: []model.User{
-			{ID: 1, Name: "Dimas", Email: "dimas@example.com"},
-			{ID: 2, Name: "Andi", Email: "andi@example.com"},
+			{ID: 1, Name: "Dimas", Email: "dimas@example.com", Role: model.UserRoleAdmin},
+			{ID: 2, Name: "Andi", Email: "andi@example.com", Role: model.UserRoleCustomer},
 		},
 	})
 	h := NewUserHandler(svc)
@@ -56,7 +68,7 @@ func TestUserHandlerListSuccess(t *testing.T) {
 	if len(body.Data) != 2 {
 		t.Fatalf("expected 2 users, got %d", len(body.Data))
 	}
-	if body.Data[0].Name != "Dimas" || body.Data[1].Name != "Andi" {
+	if body.Data[0].Name != "Dimas" || body.Data[0].Role != model.UserRoleAdmin || body.Data[1].Name != "Andi" || body.Data[1].Role != model.UserRoleCustomer {
 		t.Fatalf("unexpected users payload: %+v", body.Data)
 	}
 }

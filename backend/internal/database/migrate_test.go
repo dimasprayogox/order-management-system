@@ -13,8 +13,8 @@ func TestCollectMigrationsFromEmbeddedFiles(t *testing.T) {
 		t.Fatalf("collectMigrations() error: %v", err)
 	}
 
-	if len(pairs) != 2 {
-		t.Fatalf("expected 2 migration pairs, got %d", len(pairs))
+	if len(pairs) != 3 {
+		t.Fatalf("expected 3 migration pairs, got %d", len(pairs))
 	}
 
 	expected := []MigrationPair{
@@ -27,6 +27,11 @@ func TestCollectMigrationsFromEmbeddedFiles(t *testing.T) {
 			Version:  "000002_seed_data",
 			UpFile:   "000002_seed_data.up.sql",
 			DownFile: "000002_seed_data.down.sql",
+		},
+		{
+			Version:  "000003_add_user_role",
+			UpFile:   "000003_add_user_role.up.sql",
+			DownFile: "000003_add_user_role.down.sql",
 		},
 	}
 

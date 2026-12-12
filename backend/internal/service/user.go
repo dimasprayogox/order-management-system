@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 
 	"gorm.io/gorm"
 
@@ -13,11 +14,13 @@ type UserItem struct {
 	ID    int64  `json:"id"`
 	Name  string `json:"name"`
 	Email string `json:"email"`
+	Role  string `json:"role"`
 }
 
 // UserRepository defines persistence operations needed by UserService.
 type UserRepository interface {
 	List(ctx context.Context) ([]model.User, error)
+	GetByID(ctx context.Context, id int64) (model.User, error)
 }
 
 // GORMUserRepository implements UserRepository using GORM.
@@ -34,12 +37,27 @@ func NewGORMUserRepository(db *gorm.DB) *GORMUserRepository {
 func (r *GORMUserRepository) List(ctx context.Context) ([]model.User, error) {
 	var users []model.User
 	if err := r.db.WithContext(ctx).
-		Select("id", "name", "email").
+		Select("id", "name", "email", "role").
 		Order("id ASC").
 		Find(&users).Error; err != nil {
 		return nil, err
 	}
 	return users, nil
+}
+
+// GetByID retrieves a single user by ID.
+func (r *GORMUserRepository) GetByID(ctx context.Context, id int64) (model.User, error) {
+	var user model.User
+	err := r.db.WithContext(ctx).
+		Select("id", "name", "email", "role").
+		First(&user, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return model.User{}, ErrUserNotFound
+	}
+	if err != nil {
+		return model.User{}, err
+	}
+	return user, nil
 }
 
 // UserService provides user-related application use cases.
@@ -65,6 +83,7 @@ func (s *UserService) ListUsers(ctx context.Context) ([]UserItem, error) {
 			ID:    u.ID,
 			Name:  u.Name,
 			Email: u.Email,
+			Role:  u.Role,
 		})
 	}
 	return items, nil

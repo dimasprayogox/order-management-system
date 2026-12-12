@@ -1,7 +1,7 @@
 INSERT INTO users (name, email)
 VALUES
-    ('Admin', 'admin@example.com'),
-    ('Admin2', 'admin2@example.com')
+    ('admin', 'admin@example'),
+    ('customer', 'customer@example')
 ON CONFLICT (email) DO NOTHING;
 
 INSERT INTO products (name, description, price, stock)
