@@ -188,7 +188,7 @@ The system supports two roles stored in `users.role`: `ADMIN` and `CUSTOMER`.
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/dimasprayogox/order-management-system.git
-cd order-stock-managements-system
+cd order-management-system
 ```
 
 ### 2. Configure Environment Variables
@@ -257,60 +257,69 @@ The frontend runs on `http://localhost:5173`.
 ---
 
 ## 10. Docker Setup
+### Running the Full Application with Docker
 
-`docker-compose.yml` defines the following services:
+Docker Compose is configured to build and run the entire application, including PostgreSQL, the Go backend, and the React frontend.
 
-| Service | Container Name | Port(s) | Volume | Depends On | Purpose |
-|---|---|---|---|---|---|
-| `db` | `order_management_system_db` | `${DB_PORT}:5432` | `pgdata:/var/lib/postgresql/data` | - | PostgreSQL 16 database with healthcheck |
-| `backend` | `order_management_system_backend` | `${APP_PORT}:${APP_PORT}` | - | `db` (`service_healthy`) | Go Fiber API server with `127.0.0.1` healthcheck |
-| `frontend` | `order_management_system_frontend` | `5173:80` | - | `backend` (`service_healthy`) | Nginx serving the compiled React/Vite SPA |
-| `backend-test` | - (profile `test`) | - | - | `db` (`service_healthy`) | Runs `go test -count=1 -v ./...` with `INTEGRATION_TEST=1` |
+No local Go, Bun, Node.js, or PostgreSQL installation is required. Only Docker and Docker Compose are needed.
 
-Because `docker-compose.yml` interpolates `${DB_USER}`, `${DB_PASSWORD}`, `${DB_NAME}`, `${DB_PORT}`, and `${APP_PORT}`, pass `--env-file ./backend/.env` (or ensure a root `.env` file provides those variables):
+**1. Clone the Repository**
 
-**Start all services (build images if needed)**
+```bash
+git clone https://github.com/dimasprayogox/order-management-system.git
+cd order-management-system
+```
+
+**2. Configure Environment Variables**
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Make sure the backend environment variables are configured correctly.
+
+**3. Build and Start All Services**
+
 ```bash
 docker compose --env-file ./backend/.env up -d --build
 ```
 
-**Start all services**
-```bash
-docker compose --env-file ./backend/.env up -d
-```
+This command builds the backend and frontend Docker images, creates the containers, and starts all services.
 
-**Check running containers**
+**4. Verify Running Containers**
+
 ```bash
 docker compose --env-file ./backend/.env ps
 ```
 
-**View application logs**
+Ensure that the database, backend, and frontend containers are running and healthy.
+
+**5. Access the Application**
+
+- Frontend: http://localhost:5173
+- Backend API: http://localhost:8080/api/v1
+- API Health Check: http://localhost:8080/api/health
+
+**6. View Application Logs**
+
 ```bash
 docker compose --env-file ./backend/.env logs -f
 ```
 
-**Stop containers without removing them**
-```bash
-docker compose --env-file ./backend/.env stop
-```
+**7. Stop the Application**
 
-**Start existing containers**
-```bash
-docker compose --env-file ./backend/.env start
-```
-
-**Restart services**
-```bash
-docker compose --env-file ./backend/.env restart
-```
-
-**Stop and remove containers**
 ```bash
 docker compose --env-file ./backend/.env down
 ```
 
-> **Warning:** Running `docker compose down -v` removes the `pgdata` volume and **permanently deletes all PostgreSQL database data**.
+To start the existing containers again without rebuilding:
 
+```bash
+docker compose --env-file ./backend/.env start
+```
+
+**Note:** Running `docker compose down` does not delete PostgreSQL data because the database uses a persistent Docker volume. Avoid `docker compose down -v` unless you intentionally want to delete the database volume.
 ---
 
 ## 11. Database Documentation
