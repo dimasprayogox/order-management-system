@@ -7,8 +7,9 @@ interface UserSelectPageProps {
 }
 
 const DEV_SEEDED_USERS: User[] = [
-  { id: 1, name: 'admin', email: 'admin@example', role: 'ADMIN' },
-  { id: 2, name: 'customer', email: 'customer@example', role: 'CUSTOMER' },
+  { id: 1, name: 'admin', email: 'admin@example.com', role: 'ADMIN' },
+  { id: 2, name: 'customer', email: 'customer@example.com', role: 'CUSTOMER' },
+  { id: 3, name: 'customer2', email: 'customer2@example.com', role: 'CUSTOMER' },
 ]
 
 export function UserSelectPage({ onSelectUser }: UserSelectPageProps) {
