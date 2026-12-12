@@ -11,6 +11,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"order-management/internal/handler"
+	"order-management/internal/middleware"
 	"order-management/internal/model"
 	"order-management/internal/service"
 	"order-management/pkg/response"
@@ -22,6 +23,15 @@ type stubUserRepo struct {
 
 func (s *stubUserRepo) List(context.Context) ([]model.User, error) {
 	return s.users, nil
+}
+
+func (s *stubUserRepo) GetByID(_ context.Context, id int64) (model.User, error) {
+	for _, u := range s.users {
+		if u.ID == id {
+			return u, nil
+		}
+	}
+	return model.User{}, service.ErrUserNotFound
 }
 
 type stubProductRepo struct {
@@ -63,29 +73,34 @@ func (s *stubOrderRepo) CancelOrderTx(context.Context, int64) (service.CancelOrd
 }
 
 func TestSetupRegistersUsersProductsAndOrdersRoutes(t *testing.T) {
-	userSvc := service.NewUserService(&stubUserRepo{
+	userRepo := &stubUserRepo{
 		users: []model.User{
-			{ID: 1, Name: "Dimas", Email: "dimas@example.com"},
+			{ID: 1, Name: "Dimas", Email: "dimas@example.com", Role: model.UserRoleAdmin},
 		},
-	})
+	}
+	userSvc := service.NewUserService(userRepo)
 	productSvc := service.NewProductService(&stubProductRepo{
 		products: []model.Product{
 			{ID: 1, Name: "Keyboard", Price: 150000, Stock: 10},
 		},
 	})
-	orderSvc := service.NewOrderService(&stubOrderRepo{})
+	orderRepo := &stubOrderRepo{}
+	orderSvc := service.NewOrderService(orderRepo)
 
 	app := fiber.New(fiber.Config{
 		ErrorHandler: ErrorHandler,
 	})
 	Setup(app, Dependencies{
 		PingDB:         func(context.Context) error { return nil },
+		UserRepo:       userRepo,
+		OrderRepo:      orderRepo,
 		UserHandler:    handler.NewUserHandler(userSvc),
 		ProductHandler: handler.NewProductHandler(productSvc),
 		OrderHandler:   handler.NewOrderHandler(orderSvc),
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/users", nil)
+	req.Header.Set(middleware.UserIDHeader, "1")
 	resp, err := app.Test(req)
 	if err != nil {
 		t.Fatalf("GET /api/v1/users failed: %v", err)
@@ -102,11 +117,13 @@ func TestSetupRegistersUsersProductsAndOrdersRoutes(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatalf("decode users body: %v", err)
 	}
-	if len(body.Data) != 1 || body.Data[0].Email != "dimas@example.com" {
+	if len(body.Data) != 1 || body.Data[0].Email != "dimas@example.com" || body.Data[0].Role != model.UserRoleAdmin {
 		t.Fatalf("unexpected users payload: %+v", body.Data)
 	}
 
-	prodResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/products", nil))
+	prodReq := httptest.NewRequest(http.MethodGet, "/api/v1/products", nil)
+	prodReq.Header.Set(middleware.UserIDHeader, "1")
+	prodResp, err := app.Test(prodReq)
 	if err != nil {
 		t.Fatalf("GET /api/v1/products failed: %v", err)
 	}
@@ -116,7 +133,9 @@ func TestSetupRegistersUsersProductsAndOrdersRoutes(t *testing.T) {
 		t.Fatalf("GET /api/v1/products status = %d, want %d", prodResp.StatusCode, http.StatusOK)
 	}
 
-	orderResp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/v1/orders", nil))
+	orderReq := httptest.NewRequest(http.MethodGet, "/api/v1/orders", nil)
+	orderReq.Header.Set(middleware.UserIDHeader, "1")
+	orderResp, err := app.Test(orderReq)
 	if err != nil {
 		t.Fatalf("GET /api/v1/orders failed: %v", err)
 	}

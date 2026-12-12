@@ -166,6 +166,15 @@ func (s *stubOrderRepository) CancelOrderTx(_ context.Context, orderID int64) (s
 func newTestOrderApp(repo service.OrderRepository) *fiber.App {
 	h := NewOrderHandler(service.NewOrderService(repo))
 	app := fiber.New()
+	app.Use(func(c fiber.Ctx) error {
+		c.Locals("currentUser", model.User{
+			ID:    1,
+			Name:  "Customer",
+			Email: "customer@example",
+			Role:  model.UserRoleCustomer,
+		})
+		return c.Next()
+	})
 	app.Get("/api/v1/orders", h.List)
 	app.Post("/api/v1/orders", h.Create)
 	app.Get("/api/v1/orders/:id", h.GetByID)
