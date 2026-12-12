@@ -35,26 +35,25 @@ services:
     ports:
       - "${APP_PORT:?APP_PORT must be set in .env}:${APP_PORT}"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:${APP_PORT}/api/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:${APP_PORT}/api/health || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 5
       start_period: 10s
 
-  # Frontend service akan ditambahkan di sini setelah frontend/Dockerfile siap:
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: order_management_system_frontend
-  #   restart: unless-stopped
-  #   depends_on:
-  #     backend:
-  #       condition: service_healthy
-  #   env_file:
-  #     - ./frontend/.env
-  #   ports:
-  #     - "5173:5173"
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:${APP_PORT:?APP_PORT must be set in .env}/api/v1
+    container_name: order_management_system_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
 
   backend-test:
     build:
