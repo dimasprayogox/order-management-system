@@ -3,8 +3,12 @@ pipeline {
     agent any
 
     options {
-        timestamps()
-        disableConcurrentBuilds()
+    timestamps()
+    disableConcurrentBuilds()
+    }
+
+    triggers {
+        pollSCM('H/5 * * * *')
     }
 
     environment {
