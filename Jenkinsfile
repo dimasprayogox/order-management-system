@@ -10,6 +10,7 @@ pipeline {
     environment {
         PROJECT_DIR = '/home/murkoboy/apps/order-management-system'
         COMPOSE_PROJECT_NAME = 'order-management-system'
+        ENV_FILE = 'backend/.env'
     }
 
     stages {
@@ -27,6 +28,7 @@ pipeline {
                     tar -C "$WORKSPACE" \
                         --exclude='./.git' \
                         --exclude='./.env' \
+                        --exclude='./backend/.env' \
                         -cf - . | tar -C "$PROJECT_DIR" -xf -
                 '''
             }
@@ -35,9 +37,11 @@ pipeline {
         stage('Validate Compose') {
             steps {
                 sh '''
+                    set -eu
                     cd "$PROJECT_DIR"
 
                     docker compose \
+                        --env-file "$ENV_FILE" \
                         -p "$COMPOSE_PROJECT_NAME" \
                         config --quiet
                 '''
@@ -47,9 +51,11 @@ pipeline {
         stage('Build') {
             steps {
                 sh '''
+                    set -eu
                     cd "$PROJECT_DIR"
 
                     docker compose \
+                        --env-file "$ENV_FILE" \
                         -p "$COMPOSE_PROJECT_NAME" \
                         build
                 '''
@@ -59,9 +65,11 @@ pipeline {
         stage('Deploy') {
             steps {
                 sh '''
+                    set -eu
                     cd "$PROJECT_DIR"
 
                     docker compose \
+                        --env-file "$ENV_FILE" \
                         -p "$COMPOSE_PROJECT_NAME" \
                         up -d --remove-orphans
                 '''
@@ -71,9 +79,11 @@ pipeline {
         stage('Verify') {
             steps {
                 sh '''
+                    set -eu
                     cd "$PROJECT_DIR"
 
                     docker compose \
+                        --env-file "$ENV_FILE" \
                         -p "$COMPOSE_PROJECT_NAME" \
                         ps
                 '''
@@ -81,4 +91,3 @@ pipeline {
         }
     }
 }
-
