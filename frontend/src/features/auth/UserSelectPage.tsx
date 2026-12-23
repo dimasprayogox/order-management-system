@@ -52,7 +52,7 @@ export function UserSelectPage({ onSelectUser }: UserSelectPageProps) {
       <section className="card entry-card" aria-labelledby="entry-heading">
         <div className="entry-brand">
           <span className="brand-mark" aria-hidden="true">
-            SO
+            TE
           </span>
           <div>
             <p className="brand-title">Simple Order</p>
